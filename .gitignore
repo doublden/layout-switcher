@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+dist/
+*.zip
+*.dmg
+*.log
+
+# Private user-provided sound set; never publish or bundle by default.
+/local-sounds/

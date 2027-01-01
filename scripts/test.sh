@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .build/tests .build/module-cache
+xcrun swiftc -swift-version 5 -O -module-cache-path .build/module-cache Sources/Detector.swift Tests/DetectorTests.swift -o .build/tests/DetectorTests
+.build/tests/DetectorTests
+xcrun swiftc -swift-version 5 -O -module-cache-path .build/module-cache Sources/InterfaceLanguage.swift Tests/InterfaceTests.swift -o .build/tests/InterfaceTests
+.build/tests/InterfaceTests
+xcrun swiftc -swift-version 5 -O -module-cache-path .build/module-cache Sources/InterfaceLanguage.swift Sources/SwitchSound.swift Tests/SoundTests.swift -o .build/tests/SoundTests
+.build/tests/SoundTests

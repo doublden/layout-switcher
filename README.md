@@ -1,2 +1,80 @@
-# layout-switcher
-Layout Switcher — free native Russian–English keyboard layout switcher for macOS. Бесплатное автопереключение раскладки на Mac.
+# Layout Switcher
+
+[English](#english) · [Скачать для Mac с чипом Apple](https://github.com/doublden/layout-switcher/releases/tag/v0.2.3)
+
+**Layout Switcher — бесплатный автоматический переключатель русской и английской раскладки для macOS.** Забыл поменять язык и набрал `ghbdtn`? Утилита распознаёт ошибочную раскладку и превращает набранное в `привет`, продолжая ввод на русском. В очевидных случаях переключение происходит ещё до конца слова.
+
+Приложение живёт в строке меню, работает полностью локально и не требует подписки или аккаунта.
+
+## Как установить
+
+1. [Скачай Layout-Switcher-0.2.3-arm64.zip](https://github.com/doublden/layout-switcher/raw/v0.2.3/downloads/Layout-Switcher-0.2.3-arm64.zip). Нужен Mac с чипом Apple и macOS 26 или новее.
+2. Распакуй ZIP, перетащи **Layout Switcher.app** в «Программы» и открой её.
+3. Если macOS просит разрешения, нажми **«Нужны разрешения»** в панели. Предоставь только Layout Switcher «Универсальный доступ» (в macOS 27 — «Управление устройством и доступ к данным») и «Мониторинг ввода». В приложении есть кнопки для прямого перехода к каждой настройке. После выдачи нажми **«Проверить»**. При обновлении может потребоваться перепривязка записей разрешений или перезапуск.
+4. Если нужна помощь, внизу страницы «Разрешения» нажми **«Попросить ИИ выдать разрешения»**, скопируй готовый промт и вставь его в ИИ-агента с управлением компьютером. Подтверждай системные запросы самостоятельно. Приложение не подключается к ИИ и не отправляет ему данные.
+
+Сборка имеет локальную ad-hoc подпись и не нотарифицирована Apple. Если запуск блокируется, проверь источник и следуй [официальной инструкции Apple](https://support.apple.com/ru-ru/102445). Не отключай системную защиту.
+
+## Как пользоваться
+
+- Левый клик по значку ⇄ RU / EN открывает основное окно; правый клик или Control + клик — быстрое меню.
+- **«Включить» / «Выключить»** управляет автоматикой; выбрать момент переключения можно в настройках «…».
+- **Ctrl + Shift + Space** вручную конвертирует слово или отменяет последнее переключение в поддерживаемом поле. В настройках можно выбрать одиночный короткий Option (Alt).
+- В настройках доступны русский/английский интерфейс, три оригинальных звука с предпрослушиванием, автозапуск и исключения слов и приложений. Звук можно отключить.
+- Для проверки открой пустой документ TextEdit, набери `ghbdtn` в EN или физические клавиши `hello` в RU. Опечатки утилита не исправляет: `рудщ` может превратиться в `helo`, а не `hello`.
+
+## Приватность и ограничения
+
+Приложение не сохраняет историю набора, не отправляет текст наружу, не исправляет орфографию и не переводит слова. Анализ буквенных сочетаний выполняется на устройстве. Приватный набор звуков пользователя не распространяется.
+
+**0.2.3 — публичная бета.** Поддержка ограничена безопасно проверяемыми многострочными текстовыми полями. Адресная строка браузера, одиночные поля поиска/логина, защищённый ввод и приложения-исключения пропускаются. Совместимость с отдельными браузерами и приложениями, точность на редких словах/опечатках и реальный момент срабатывания ещё проверяются.
+
+## Разработка и лицензия
+
+```bash
+./scripts/test.sh
+LAYOUT_SWITCHER_BUILD_APP="$PWD/.build/new-build/Layout Switcher.app" ./scripts/build.sh
+```
+
+Нативный Swift/AppKit/SwiftUI, без сетевых зависимостей при сборке и запуске. Код и оригинальные звуковые эффекты свободно распространяются по [MIT](LICENSE); данные языковой модели FrequencyWords / OPUS распространяются по CC BY-SA 4.0 ([атрибуция](Resources/LanguageModel/ATTRIBUTION.txt)).
+
+© 2027 [doublden](https://github.com/doublden) · [Журнал версий](CHANGELOG.md)
+
+---
+
+## English
+
+[Русский](#layout-switcher) · [Download for Apple silicon](https://github.com/doublden/layout-switcher/releases/tag/v0.2.3)
+
+**Layout Switcher is a free automatic Russian–English keyboard layout switcher for macOS.** Forgot to change your input source and typed `ghbdtn`? The utility detects the wrong layout, converts it to `привет`, and continues typing in Russian. Confident matches can switch before you finish the word.
+
+It lives in your menu bar, works entirely on-device, and requires no account or subscription.
+
+### Install
+
+1. [Download Layout-Switcher-0.2.3-arm64.zip](https://github.com/doublden/layout-switcher/raw/v0.2.3/downloads/Layout-Switcher-0.2.3-arm64.zip). Requires Apple silicon and macOS 26 or later.
+2. Unzip, drag **Layout Switcher.app** to Applications, and open it.
+3. Click **Permissions needed** (or «Нужны разрешения» if the interface is Russian). Grant Accessibility (called Device Management and Data Access on some macOS versions) and Input Monitoring only to Layout Switcher. The app provides direct links to the settings. Return and click **Check**. Updates may require refreshing the permission entries or restarting the app.
+4. For assistance, click **Ask AI to grant permissions** at the bottom of Permissions, copy the prepared prompt into a computer-control AI agent, and approve system prompts yourself. Layout Switcher does not connect to an AI service or share your data.
+
+The build is ad-hoc signed and not notarized by Apple. If macOS blocks startup, verify the download source and follow [Apple’s guide](https://support.apple.com/en-us/102445). Do not disable system protections.
+
+### Use
+
+- Click the ⇄ RU / EN menu bar icon for the main panel. Right-click or Control-click for quick actions.
+- Select **Turn on / Turn off** to toggle automation. Use **… → Language → English** for the English interface; adjust switching timing in Settings.
+- **Ctrl + Shift + Space** manually converts a word or undoes the last switch in supported fields. A brief single Option press can be selected instead.
+- Settings include three original sound cues with preview and mute, launch at login, and word/app exceptions.
+- Test in a blank TextEdit document: type `ghbdtn` with EN or the physical keys for `hello` with RU. Spelling is not corrected: `рудщ` may become `helo`, not `hello`.
+
+### Privacy and limitations
+
+No typing history, network transmission, spelling correction or translation. The letter-sequence model runs locally. The user's private sound pack is not distributed.
+
+**0.2.3 is a public beta.** Only safely verifiable multiline text fields are supported. Browser address bars, single-line search/login fields, secure input and excluded apps are skipped. Compatibility with individual browsers and apps, rare words/typos, and actual switching timing remain under testing.
+
+### Build and license
+
+Use the commands in the Russian section above. Native Swift/AppKit/SwiftUI with no network dependencies during build or runtime. Independently written code and original sound effects are distributed under [MIT](LICENSE); FrequencyWords / OPUS language-model data is distributed under CC BY-SA 4.0 ([attribution](Resources/LanguageModel/ATTRIBUTION.txt)).
+
+© 2027 [doublden](https://github.com/doublden) · [Changelog](CHANGELOG.md)
