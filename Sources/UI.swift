@@ -257,6 +257,25 @@ final class AppController: NSObject, NSApplicationDelegate, ObservableObject {
         return t("Всё в порядке. Разрешения подтверждены, обработчик ввода активен.", "All set. Permissions are confirmed and the input handler is active.")
     }
 
+    var fieldDiagnosticTitle: String {
+        switch status.fieldDiagnostic {
+        case .uninspected: return t("Поле ещё не проверено", "No field checked yet")
+        case .ready: return t("Поле и позиция курсора доступны", "Field and caret are available")
+        case .protected: return t("Защищённое поле — пропуск", "Protected field — skipped")
+        case .unsupportedRole: return t("Тип поля пока не поддерживается", "Field type not supported yet")
+        case .notEditable: return t("Редактируемость поля не подтверждена", "Field editability not confirmed")
+        case .noFocus: return t("Нет доступного поля ввода", "No accessible input field")
+        case .missingSelection: return t("Приложение не сообщает позицию курсора", "App does not expose the caret")
+        case .multipleSelections: return t("Несколько выделений — пропуск", "Multiple selections — skipped")
+        case .rangeUnavailable: return t("Не удалось проверить набранный фрагмент", "Typed range could not be verified")
+        case .caretMismatch: return t("Позиция курсора изменилась", "Caret position changed")
+        case .lowConfidence: return t("Недостаточно уверенное распознавание", "Recognition confidence too low")
+        case .editUnconfirmed: return t("Результат замены не подтверждён; повтор не выполняется", "Edit result not confirmed; no retry")
+        case .switched: return t("Переключение подтверждено", "Switch confirmed")
+        case .sourceUnavailable: return t("Не удалось выбрать раскладку", "Could not select input source")
+        }
+    }
+
     private func updateStatus(_ value: EngineStatus) {
         if status != value { status = value }
         guard let button = statusItem?.button else { return }
@@ -729,11 +748,9 @@ private struct SwitcherPanel: View {
             Button(action: controller.toggleFromMainButton) {
                 Text(haunted ? t("НЕ БАЛУЙТЕСЬ!", "DON’T PLAY WITH IT!") : controller.actionTitle)
                     .font(.system(size: 15, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 43)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(haunted ? Color.red : (controller.autoEnabled ? Color.secondary : Color.accentColor))
+            .buttonStyle(GlassActionStyle(enabled: controller.autoEnabled, haunted: haunted))
             .shadow(color: haunted ? Color.red.opacity(0.85) : .clear, radius: 12)
             .allowsHitTesting(!haunted)
             if !controller.permissionsGranted && !controller.autoEnabled {
@@ -855,6 +872,12 @@ private struct SwitcherPanel: View {
             Text(controller.diagnostic)
                 .foregroundStyle(controller.active ? Color.green : .secondary)
                 .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+            Text(t("Последняя проверка поля", "Last field check")).font(.caption.weight(.semibold))
+            Text(controller.fieldDiagnosticTitle)
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let error = controller.permissionLinkError {
                 Text(error).font(.caption).foregroundStyle(.orange)
@@ -980,7 +1003,7 @@ private struct SwitcherPanel: View {
             Text(t("Чтобы быстро включить или выключить утилиту, звук или завершить работу, нажми на значок правой кнопкой мыши либо Control + клик.", "Right-click or Control-click the menu bar icon to quickly toggle switching or sound, or quit the app."))
             Button(t("Настроить разрешения", "Configure permissions")) { controller.goTo(.permissions) }.buttonStyle(.link)
             Divider()
-            Text("Layout Switcher " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.3"))
+            Text("Layout Switcher " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0") + ((Bundle.main.object(forInfoDictionaryKey: "LayoutSwitcherBuildChannel") as? String).flatMap { $0 == "release" ? nil : " (" + $0 + ")" } ?? ""))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Link(destination: PermissionAssistant.github) {

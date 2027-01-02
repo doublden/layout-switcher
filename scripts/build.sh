@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-VERSION=0.2.3
+VERSION=0.3.0
+CHANNEL="${LAYOUT_SWITCHER_CHANNEL:-release}"
+case "$CHANNEL" in dev.3|dev.4|dev.5|qa|release) ;; *) echo "Unknown build channel" >&2; exit 1;; esac
 APP="${LAYOUT_SWITCHER_BUILD_APP:-$ROOT/dist/Layout Switcher.app}"
 CACHE="$ROOT/.build/module-cache"
 # Never build over a previous bundle: stale private sounds could leak into a release.
@@ -24,14 +26,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Layout Switcher</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>6</string>
+  <key>CFBundleVersion</key><string>12</string>
+  <key>LayoutSwitcherBuildChannel</key><string>$CHANNEL</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>© 2027 doublden</string>
 </dict></plist>
 PLIST
-xcrun swiftc -swift-version 5 -O -module-cache-path "$CACHE" \
+EXTRA_FLAGS=(-D LAYOUT_SWITCHER_STANDARD)
+if [ "${LAYOUT_SWITCHER_QA:-0}" = 1 ]; then EXTRA_FLAGS=(-D LAYOUT_SWITCHER_QA); fi
+xcrun swiftc -swift-version 5 -O -module-cache-path "$CACHE" "${EXTRA_FLAGS[@]}" \
   -target "$(uname -m)-apple-macosx26.0" Sources/*.swift -o "$APP/Contents/MacOS/LayoutSwitcher"
 # Bundle the locally generated language model, its license/attribution, and original UI sounds.
 if [ -d Resources ]; then cp -R Resources/. "$APP/Contents/Resources/"; fi

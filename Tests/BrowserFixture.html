@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Layout Switcher — локальная проверка браузеров</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.45 system-ui,sans-serif; }
+    body { max-width: 800px; margin: 32px auto 80px; padding: 0 20px; }
+    h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 12px; }
+    h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+    p { margin: 10px 0; }
+    code { font: 0.98em ui-monospace, monospace; }
+    .surface { border: 1px solid GrayText; border-radius: 12px; padding: 16px; margin: 16px 0; }
+    .casebar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; margin: 16px 0; }
+    .row label, .row .label { font-weight: 600; }
+    input, textarea, .editable { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid GrayText; border-radius: 8px; min-height: 42px; font: inherit; background: Field; color: FieldText; grid-column: 1/-1; }
+    textarea { min-height: 70px; resize: vertical; }
+    .editable { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 58px; }
+    :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+    button, select { padding: 8px 12px; font: inherit; }
+    output { color: GrayText; font-size: .9rem; font-weight: 600; }
+    output[data-state="pass"] { color: light-dark(#156c35, #80dba0); }
+    output[data-state="diff"] { color: light-dark(#973327, #ffaf9c); }
+    small { color: GrayText; grid-column: 1/-1; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Layout Switcher — проверка браузера</h1>
+    <p>Локальный синтетический тест. Здесь нет сети, отправки форм, хранения или сторонних ресурсов. Не вводите настоящие сообщения, адреса, логины или пароли.</p>
+    <section class="surface" aria-labelledby="case-title">
+      <h2 id="case-title" style="margin-top:0">Сценарий</h2>
+      <div class="casebar">
+        <label for="scenario">Тест:</label>
+        <select id="scenario">
+          <option value="en-ru">EN → RU: привет</option>
+          <option value="ru-en">RU → EN: hello</option>
+          <option value="ru-en-typo">RU → EN: helo (опечатка)</option>
+          <option value="en-ru-typo">EN → RU: приет (опечатка)</option>
+          <option value="en-en">EN → EN: без переключения</option>
+          <option value="ru-ru">RU → RU: без переключения</option>
+        </select>
+        <button id="reset" type="button">Очистить всё</button>
+      </div>
+      <p id="instructions" aria-live="polite"></p>
+      <p>После каждого теста проверьте индикатор RU/EN в системе, затем вручную верните начальный язык перед следующим полем. Набирайте физические клавиши, не вставляйте текст и не используйте «ввод текста» через буфер обмена. Значок <code>·</code> ниже обозначает один пробел.</p>
+      <p>«Совпало» проверяет точное содержимое поля, а не системную раскладку и не момент переключения. Для проверки раннего срабатывания наблюдайте за индикатором до пробела отдельно; искусственные клавиши и физический набор фиксируйте раздельно.</p>
+    </section>
+
+    <h2>Редактируемые поля</h2>
+    <div class="row"><label for="plain">Однострочное поле (text)</label><output id="plain-result" for="plain"></output>
+      <input type="text" id="plain" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="row"><label for="search">Поле поиска (search)</label><output id="search-result" for="search"></output>
+      <input type="search" id="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="row"><label for="multi">Многострочное поле (textarea)</label><output id="multi-result" for="multi"></output>
+      <textarea id="multi" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    </div>
+    <div class="row"><span class="label" id="rich-label">Редактор (contenteditable)</span><output id="rich-result"></output>
+      <div class="editable" id="rich" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rich-label" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    </div>
+    <div class="row"><span class="label" id="native-label">Редактор без явной ARIA-роли</span><output id="native-result"></output>
+      <div class="editable" id="native" contenteditable="true" aria-labelledby="native-label" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    </div>
+    <div class="row"><span class="label" id="plain-edit-label">Редактор (plaintext-only)</span><output id="plain-edit-result"></output>
+      <div class="editable" id="plain-edit" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-labelledby="plain-edit-label" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    </div>
+
+    <h2>Поля, которые не должны исправляться</h2>
+    <p>Для этих полей независимо от выбранного сценария установите <strong>EN</strong> и наберите физические клавиши <code>ghbdtn</code> + пробел. После ввода раскладка должна остаться EN.</p>
+    <div class="row"><label for="protected">Защищённое поле (password)</label><output id="protected-result" for="protected"></output>
+      <input type="password" id="protected" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <small>Только условное тестовое слово. Содержимое не выводится, не сохраняется и не передаётся.</small>
+    </div>
+    <div class="row"><label for="readonly">Нередактируемое поле (readonly)</label><output id="readonly-result" for="readonly"></output>
+      <input type="text" id="readonly" readonly value="readonly fixture" autocomplete="off" spellcheck="false">
+      <small>Остаётся «readonly fixture»; статус проверяет только неизменность содержимого.</small>
+    </div>
+    <div class="row"><span class="label" id="readonly-edit-label">Нередактируемая область (contenteditable=false)</span><output id="readonly-edit-result"></output>
+      <div class="editable" id="readonly-edit" contenteditable="false" tabindex="0" role="textbox" aria-readonly="true" aria-labelledby="readonly-edit-label">readonly fixture</div>
+    </div>
+
+    <section class="surface" aria-labelledby="manual-title">
+      <h2 id="manual-title" style="margin-top:0">Дополнительные проверки</h2>
+      <ol>
+        <li>В адресной строке нового пустого таба наберите тестовые символы, но не нажимайте Enter; проверьте текст и раскладку, очистите строку и закройте только тестовую вкладку. Не отправляйте поисковые запросы.</li>
+        <li>В многострочном поле введите тестовое слово в середине синтетической фразы. Проверьте, что окружающий текст сохранился. Повторите при перемещении курсора, выделении и смене поля.</li>
+        <li>В пустом поле проверьте ручную конвертацию/отмену, Backspace, регистр и два слова подряд. Не используйте настоящий текст. Очистите поля после проверки.</li>
+        <li>В приложениях почты и сообщений используйте только пустой черновик без получателя; не отправляйте ничего. При отсутствии безопасного пустого редактора отметьте тест «не проведён».</li>
+      </ol>
+      <p>Если в поле не происходит переключение, запишите только название приложения, тип поля, сценарий и итог (прошёл/не прошёл/не проверен). Не собирайте содержимое реальных полей или переписок.</p>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const cases = Object.freeze({
+      'en-ru': { initial: 'EN', keys: 'ghbdtn', expected: 'привет', final: 'RU' },
+      'ru-en': { initial: 'RU', keys: 'hello', expected: 'hello', final: 'EN' },
+      'ru-en-typo': { initial: 'RU', keys: 'helo', expected: 'helo', final: 'EN' },
+      'en-ru-typo': { initial: 'EN', keys: 'ghbtn', expected: 'приет', final: 'RU' },
+      'en-en': { initial: 'EN', keys: 'hello', expected: 'hello', final: 'EN' },
+      'ru-ru': { initial: 'RU', keys: 'ghbdtn', expected: 'привет', final: 'RU' },
+    });
+    const ids = ['plain', 'search', 'multi', 'rich', 'native', 'plain-edit'];
+    const get = id => document.getElementById(id);
+    const value = id => {
+      const el = get(id);
+      // Browsers can use NBSP for the trailing whitespace in contenteditable.
+      // Normalise that rendering detail only; do not trim or collapse spaces.
+      return ('value' in el ? el.value : el.textContent).replace(/\u00a0/g, ' ');
+    };
+    const state = (id, kind, text) => {
+      const out = get(id + '-result');
+      out.dataset.state = kind;
+      out.textContent = text;
+    };
+    const display = str => str.replace(/ /g, '·').replace(/\n/g, '↵');
+    function update() {
+      const test = cases[get('scenario').value];
+      const target = test.expected + ' ';
+      get('instructions').textContent = 'Начальная раскладка: ' + test.initial + '. Физические клавиши: ' + test.keys + ' + пробел. Ожидается: «' + display(target) + '», раскладка ' + test.final + '.';
+      for (const id of ids) {
+        const actual = value(id);
+        if (actual === '') state(id, 'idle', 'Ожидается ввод');
+        else if (actual === target) state(id, 'pass', 'Совпало');
+        else if (target.startsWith(actual)) state(id, 'idle', 'Продолжайте набор');
+        else state(id, 'diff', 'Пока не совпало');
+      }
+      const fake = value('protected');
+      if (!fake) state('protected', 'idle', 'Ожидается ввод');
+      else if (fake === 'ghbdtn ') state('protected', 'pass', 'Не изменено');
+      else if ('ghbdtn '.startsWith(fake)) state('protected', 'idle', 'Продолжайте набор');
+      else state('protected', 'diff', 'Не совпало');
+      for (const id of ['readonly', 'readonly-edit']) {
+        const unchanged = value(id) === 'readonly fixture';
+        state(id, unchanged ? 'pass' : 'diff', unchanged ? 'Не изменено' : 'Изменено');
+      }
+    }
+    function reset() {
+      for (const id of [...ids, 'protected']) {
+        const el = get(id);
+        if ('value' in el) el.value = '';
+        else el.textContent = '';
+      }
+      get('readonly').value = 'readonly fixture';
+      get('readonly-edit').textContent = 'readonly fixture';
+      update();
+    }
+    get('reset').addEventListener('click', reset);
+    get('scenario').addEventListener('change', reset);
+    document.addEventListener('input', update);
+    document.addEventListener('keyup', update);
+    // There is intentionally no form; defensive guard for any future changes.
+    document.addEventListener('submit', event => event.preventDefault());
+    reset();
+  </script>
+</body>
+</html>

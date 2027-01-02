@@ -60,6 +60,11 @@ struct DetectorTests {
             run(Case(original: word, converted: mistyped(word, from: .russian), from: .english, expected: false))
         }
         for test in [
+            Case(original: "yj", converted: "но", from: .english, expected: true),
+            Case(original: "но", converted: "yj", from: .russian, expected: false),
+            Case(original: "тщ", converted: "no", from: .russian, expected: true),
+            Case(original: "no", converted: "тщ", from: .english, expected: false),
+            Case(original: "YJ", converted: "НО", from: .english, expected: false),
             Case(original: "lf", converted: "да", from: .english, expected: false),
             Case(original: "GHBDTN", converted: "ПРИВЕТ", from: .english, expected: false),
             Case(original: "GhBdTn", converted: "ПрИвЕт", from: .english, expected: false),
@@ -76,6 +81,24 @@ struct DetectorTests {
             Case(original: "dad", converted: "как", from: .english, expected: false),
             Case(original: "", converted: "", from: .english, expected: false)
         ] { run(test) }
+
+        // Address/search bar: verify an actual partial word conversion without
+        // a trailing space, and preserve valid Latin/Cyrillic names and URLs.
+        func address(_ source: String, _ target: String, _ from: LayoutLanguage, _ expected: Bool) {
+            count += 1
+            let result = detector.shouldConvertEarlyInAddress(original: source, converted: target, from: from)
+            if result != expected { failures.append("address \(source) → \(target): \(result), expected \(expected)") }
+        }
+        address(mistyped("dogs", from: .russian), "dogs", .russian, true)
+        address(mistyped("dogsitter", from: .russian), "dogsitter", .russian, true)
+        address(mistyped("привет", from: .english), "привет", .english, true)
+        for word in ["dog", "dogs", "dogsitter", "google", "https", "www", "example.com", "ghbdtn.com", "my_file", "ghbdtn1", "yj"] {
+            address(word, mistyped(word, from: .russian), .english, false)
+        }
+        for word in ["привет", "собака", "поиск", "яндекс", "москва", "но"] {
+            address(word, mistyped(word, from: .english), .russian, false)
+        }
+        run(Case(original: "yj", converted: "но", from: .english, expected: false), early: true)
 
         // A recognizer can intentionally protect a valid original, but cannot
         // circumvent the field-independent safety filters. It may supply a

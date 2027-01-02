@@ -205,12 +205,59 @@ struct LayoutDetector {
         return source.count >= 7 && sourceLoss >= 8.0 && targetLoss <= 3.45 && margin >= 4.75
     }
 
+    /// An omnibox may contain a URL, identifier or natural-language query.
+    /// Use the early detector only for an alphabetic, confidently wrong
+    /// prefix that actually exists in the target vocabulary, not a typo
+    /// neighbor or a statistical-only guess. Never act on URL punctuation.
+    func shouldConvertEarlyInAddress(original: String, converted: String, from: LayoutLanguage) -> Bool {
+        guard let (source, target) = candidates(original: original, converted: converted, from: from, minimum: 4),
+              alphabetMatches(source, language: from),
+              let src = model(for: from), let dst = model(for: from.other),
+              !protected(source, language: from), !src.containsPrefix(source),
+              !Self.structuredTargets.contains(target) else { return false }
+        let vocabulary = Self.vocabulary(for: from.other)
+        // Compounds such as dogsitter may not occur in the bundled lexicon.
+        // Require two independently plausible parts, rather than a blind
+        // guess from n-grams; this also permits recognition after a very fast
+        // typist has already passed the first recognizable prefix.
+        let compound: Bool = {
+            guard target.count >= 6 else { return false }
+            for length in 3...(target.count - 3) {
+                let left = String(target.prefix(length)), right = String(target.dropFirst(length))
+                if (dst.frequentWords.contains(left) || vocabulary.contains(left)),
+                   dst.containsPrefix(right) || vocabulary.contains(right) { return true }
+            }
+            return false
+        }()
+        guard dst.containsPrefix(target) || vocabulary.contains(target) || compound else { return false }
+        let sourceLoss = src.loss(source, boundary: false)
+        let targetLoss = dst.loss(target, boundary: false)
+        return sourceLoss >= 6.5 && targetLoss <= 4.25 && sourceLoss - targetLoss >= 3.5
+    }
+
+    // Two-letter tokens are frequently initials, abbreviations or codes.
+    // Only common function words are candidates, at a real word boundary;
+    // a recognized source token always wins. Avoid purely statistical guesses.
+    private static let shortRussianWords = words("но не на по за из от до об во со бы ли же мы вы он ей им их ты то да ну уж ой ах")
+    private static let shortEnglishWords = words("am an as at be by do go he if in is it me my no of on or so to up us we")
+
+    private func shouldConvertShort(source: String, target: String, from: LayoutLanguage) -> Bool {
+        let allowed = from.other == .russian ? Self.shortRussianWords : Self.shortEnglishWords
+        guard allowed.contains(target), stronglyUnnatural(source, language: from),
+              let src = model(for: from), let dst = model(for: from.other) else { return false }
+        let sourceLoss = src.loss(source, boundary: true)
+        let targetLoss = dst.loss(target, boundary: true)
+        return sourceLoss >= 5.5 && targetLoss <= 4.8 && sourceLoss - targetLoss >= 2.5
+    }
+
     /// More evidence is available at the word boundary. If statistical
     /// resources are missing, fall back to the original exact-word rule.
     func shouldConvert(original: String, converted: String, from: LayoutLanguage) -> Bool {
-        guard let (source, target) = candidates(original: original, converted: converted, from: from, minimum: 3) else { return false }
+        guard let (source, target) = candidates(original: original, converted: converted, from: from, minimum: 2) else { return false }
         if protected(source, language: from) || knownWord?(source, from) == true { return false }
         if Self.structuredTargets.contains(target) { return false }
+
+        if source.count == 2 { return shouldConvertShort(source: source, target: target, from: from) }
 
         let targetKnown = Self.vocabulary(for: from.other).contains(target) ||
             model(for: from.other)?.words.contains(target) == true ||
