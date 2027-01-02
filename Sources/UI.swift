@@ -1003,7 +1003,7 @@ private struct SwitcherPanel: View {
             Text(t("Чтобы быстро включить или выключить утилиту, звук или завершить работу, нажми на значок правой кнопкой мыши либо Control + клик.", "Right-click or Control-click the menu bar icon to quickly toggle switching or sound, or quit the app."))
             Button(t("Настроить разрешения", "Configure permissions")) { controller.goTo(.permissions) }.buttonStyle(.link)
             Divider()
-            Text("Layout Switcher " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0") + ((Bundle.main.object(forInfoDictionaryKey: "LayoutSwitcherBuildChannel") as? String).flatMap { $0 == "release" ? nil : " (" + $0 + ")" } ?? ""))
+            Text("Layout Switcher " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.1") + ((Bundle.main.object(forInfoDictionaryKey: "LayoutSwitcherBuildChannel") as? String).flatMap { $0 == "release" ? nil : " (" + $0 + ")" } ?? ""))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Link(destination: PermissionAssistant.github) {

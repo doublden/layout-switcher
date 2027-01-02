@@ -30,7 +30,25 @@ struct QARegression {
             QAParagraph(intended: .english, start: .russian, text: "helo no spelling correction please. "),
             QAParagraph(intended: .russian, start: .english, text: "приет и спасбо это проверка опечаток. ")
         ]
+        // Each word is started on the deliberately incorrect layout, not just
+        // the first word of a sentence. No Return, Tab or message-send action.
+        func individual(_ words: String, language: LayoutLanguage, correct: Bool = false) -> [QAParagraph] {
+            words.split(separator: " ").map { word in
+                QAParagraph(intended: language, start: correct ? language : language.other, text: String(word) + " ")
+            }
+        }
         switch name {
+        case "chat-short-ru":
+            return QARegression(paragraphs: individual("ок лол фак шо там да не но ага угу ого хз пж спс чел чё кек рофл крч имхо норм бро хай пока", language: .russian), interval: 130, boundaryPause: 250)
+        case "chat-short-en":
+            return QARegression(paragraphs: individual("ok lol hi hey yes no bye yep bro wtf thx pls btw idk omg brb gm rip tbh imo sus cool wow yo", language: .english), interval: 130, boundaryPause: 250)
+        case "chat-short-correct":
+            return QARegression(paragraphs: individual("ок лол фак шо там да не но ага хз пж спс крч", language: .russian, correct: true) +
+                individual("ok lol hi hey yes no bye bro wtf thx pls btw idk JR Jr LF", language: .english, correct: true), interval: 105, boundaryPause: 220)
+        case "chat-short-phrase":
+            return QARegression(paragraphs: [.init(intended: .russian, start: .english, text: "шо там ок лол фак да ага норм бро "),
+                .init(intended: .english, start: .russian, text: "ok lol hey bro yep no thanks ")], interval: 85, boundaryPause: 220)
+
         case "long-en": return QARegression(paragraphs: [.init(intended: .english, start: .russian, text: en)], interval: 90, boundaryPause: 220)
         case "long-ru": return QARegression(paragraphs: [.init(intended: .russian, start: .english, text: ru)], interval: 90, boundaryPause: 220)
         case "long-mixed": return QARegression(paragraphs: mixed, interval: 100, boundaryPause: 240)

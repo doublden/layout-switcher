@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build/tests .build/module-cache
 xcrun swiftc -swift-version 5 -O -module-cache-path .build/module-cache Sources/Detector.swift Tests/DetectorTests.swift -o .build/tests/DetectorTests
+xcrun swiftc -swift-version 5 -O -module-cache-path .build/module-cache Sources/Detector.swift Tests/ShortWordsTests.swift -o .build/tests/ShortWordsTests
+.build/tests/ShortWordsTests
 .build/tests/DetectorTests
 xcrun swiftc -swift-version 5 -O -module-cache-path .build/module-cache Sources/InterfaceLanguage.swift Tests/InterfaceTests.swift -o .build/tests/InterfaceTests
 .build/tests/InterfaceTests

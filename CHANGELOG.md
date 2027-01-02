@@ -1,5 +1,17 @@
 # Changelog / Журнал релизов
 
+## 0.3.1 — 2027-01-02
+
+- Расширены словари коротких слов и разговорных сокращений RU/EN: 18 167 дополнительных частотных записей wordfreq.
+- Улучшено переключение для «ок», «лол», «фак», «шо», «там», «да», «не», «но», ok, lol, hi и других коротких слов.
+- 1 545 автоматических проверок; 265/305 распознанных слов вместо 167/305, без ложных переключений на корректном тестовом наборе. Живой набор восьми контрольных русских слов в ChatGPT подтверждён владельцем; неоднозначные сокращения могут пропускаться или переключаться в многострочных полях.
+
+### English
+
+- Expanded RU/EN short-word and conversational abbreviation dictionaries with 18,167 additional wordfreq entries.
+- Improved switching for common short phrases, slang and abbreviations.
+- 1,545 automated checks passed; 265/305 wrong-layout words detected vs. 167/305 previously, with zero false switches on the correct-layout test set. The owner confirmed live typing of eight Russian test words in ChatGPT; some ambiguous abbreviations may still be skipped or switched in multiline fields.
+
 ## 0.3.0 — 2027-01-02
 
 - Переработана совместимость с браузерами и текстовыми полями: адресная строка Comet, поля страниц, редакторы и тема письма Mail.

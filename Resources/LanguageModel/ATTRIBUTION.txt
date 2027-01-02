@@ -32,3 +32,14 @@ http://www.lrec-conf.org/proceedings/lrec2016/pdf/947_Paper.pdf
 
 This notice applies to the bundled data resources, not the independently
 written Layout Switcher application code.
+
+Additional frequency source for short words (2–5 letters):
+wordfreq, Copyright 2022 Robyn Speer, https://github.com/rspeer/wordfreq
+Data: https://github.com/rspeer/wordfreq/tree/master/wordfreq/data
+small_en.msgpack.gz Git blob b0a745f017d7504fca9dd4e5a6681f0682c561a7
+small_ru.msgpack.gz Git blob 9ee4fe29a82ab5f3de6415a43a80a358e34c9290
+CC BY-SA 4.0. See WORDFREQ-NOTICE.md for upstream acknowledgements.
+Changes: extracted alphabetic 2–5 character entries and converted the
+original centibel bins to integer Zipf*100 scores in *-short-frequencies.tsv.
+No other wordfreq data or code is redistributed.
+Generated with scripts/generate-short-lexicon.py.

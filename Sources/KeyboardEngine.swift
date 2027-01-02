@@ -288,7 +288,7 @@ final class KeyboardEngine {
     }
 
     private func qaRunRegression(id: String, parts: [String], location: CGEventTapLocation) {
-        let names = ["long-en", "long-ru", "long-mixed", "fast-mixed", "correct-en", "correct-ru", "short-mixed", "travel", "technical", "everyday", "culture", "typo", "correct-mixed"]
+        let names = ["long-en", "long-ru", "long-mixed", "fast-mixed", "correct-en", "correct-ru", "short-mixed", "travel", "technical", "everyday", "culture", "typo", "correct-mixed", "chat-short-ru", "chat-short-en", "chat-short-correct", "chat-short-phrase"]
         guard parts.count == 3, ["hid", "session"].contains(parts[1]),
               let name = names.first(where: { id.hasPrefix("regression-" + $0 + "-") }),
               let plan = QARegression.plan(name), status.running, status.accessibility, status.postingEvents,
@@ -985,7 +985,8 @@ final class KeyboardEngine {
                 #endif
                 if space, enabled, !candidate.autoLocked, !protectedByRule(candidate, early: false),
                    FieldPolicy.canAutomaticallySwitch(kind: candidate.focus.kind, early: false, onSpace: true),
-                   detector.shouldConvert(original: candidate.original, converted: candidate.converted, from: candidate.from.language) {
+                   detector.shouldConvert(original: candidate.original, converted: candidate.converted, from: candidate.from.language,
+                                          conversational: candidate.focus.kind == .multiline) {
                     queueAutomatic(candidate, trailingSpace: true)
                 } else if space, verified(candidate, displayed: candidate.original, trailingSpace: false) {
                     last = LastWord(word: candidate, corrected: false, date: Date())

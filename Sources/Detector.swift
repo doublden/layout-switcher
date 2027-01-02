@@ -135,12 +135,35 @@ struct LayoutDetector {
     private let knownWord: WordRecognizer?
     private let englishModel: LanguageModel?
     private let russianModel: LanguageModel?
+    private let shortEnglish: [String: Int]
+    private let shortRussian: [String: Int]
+
+    /// Independent corpus from wordfreq (2–5 letters); scores are Zipf*100.
+    /// Supplementary evidence only, not a replacement of the original model.
+    private static func shortScores(_ directory: URL?, code: String) -> [String: Int] {
+        guard let directory,
+              let text = try? String(contentsOf: directory.appendingPathComponent("\(code)-short-frequencies.tsv"), encoding: .utf8) else { return [:] }
+        var result: [String: Int] = [:]
+        for line in text.split(separator: "\n") {
+            let columns = line.split(separator: "\t")
+            guard columns.count == 2, (2...5).contains(columns[0].count),
+                  let score = Int(columns[1]), (100...900).contains(score) else { continue }
+            result[String(columns[0])] = score
+        }
+        return result.count >= 1_000 ? result : [:]
+    }
+
+    private func shortScore(_ word: String, language: LayoutLanguage) -> Int {
+        (language == .english ? shortEnglish : shortRussian)[word] ?? 0
+    }
 
     var hasStatisticalModel: Bool { englishModel != nil && russianModel != nil }
 
     init(knownWord: WordRecognizer? = nil, modelDirectory: URL? = nil) {
         self.knownWord = knownWord
         let directory = modelDirectory ?? Bundle.main.resourceURL?.appendingPathComponent("LanguageModel", isDirectory: true)
+        shortEnglish = Self.shortScores(directory, code: "en")
+        shortRussian = Self.shortScores(directory, code: "ru")
         let en = directory.flatMap { LanguageModel(directory: $0, language: .english) }
         let ru = directory.flatMap { LanguageModel(directory: $0, language: .russian) }
         // Both models are required for comparable scores.
@@ -151,6 +174,8 @@ struct LayoutDetector {
         _ = Self.englishProtected
         _ = Self.russianProtected
         _ = Self.fileAndDomainSuffixes
+        _ = Self.chatRussian
+        _ = Self.chatEnglish
     }
 
     private func model(for language: LayoutLanguage) -> LanguageModel? {
@@ -172,6 +197,7 @@ struct LayoutDetector {
     private func protected(_ word: String, language: LayoutLanguage) -> Bool {
         Self.vocabulary(for: language).contains(word) ||
             Self.protectedTokens(for: language).contains(word) ||
+            Self.chatWords(for: language).contains(word) ||
             model(for: language)?.words.contains(word) == true
     }
 
@@ -235,11 +261,59 @@ struct LayoutDetector {
         return sourceLoss >= 6.5 && targetLoss <= 4.25 && sourceLoss - targetLoss >= 3.5
     }
 
-    // Two-letter tokens are frequently initials, abbreviations or codes.
-    // Only common function words are candidates, at a real word boundary;
-    // a recognized source token always wins. Avoid purely statistical guesses.
-    private static let shortRussianWords = words("но не на по за из от до об во со бы ли же мы вы он ей им их ты то да ну уж ой ах")
-    private static let shortEnglishWords = words("am an as at be by do go he if in is it me my no of on or so to up us we")
+    // Explicit conversational vocabulary, independently curated. Frequency
+    // corpus and slang lexicon are separate: slang is not a spelling transform.
+    private static let shortRussianWords = words("но не на по за из от до об во со бы ли же мы вы он ей им их ты то да ну уж ой ах ок ха хз пж чё че шо ор эх оп ко ни те го")
+    private static let shortEnglishWords = words("am an as at be by do go he if in is it me my no of on or so to up us we ok hi yo oh ah ha eh ow um uh aw")
+    private static let chatRussian = words("""
+        ок лол фак шо ну да нет не но ага угу ого ой ах ха хз пж плз спс сори сорян чел чё че кек рофл жиза крч норм имхо ор жесть окей лан бро брат блин капец ахаха офк пасиб сенк хай хей пока спок сорри пипец упс эх оп вау офиг го изи гг рил мем топ нуб чил чилл жоска жиза жиз фейл бан ап пруф респект спасиб пасиба споки збс ништяк ничо ничё кароч оки лады окок кста схз тчк щас счас ща тя мя те чо шо дичь трэш треш жоско жиза сорь сорян пож плес плеск лмао хаха хех хых пхах ахах имхо кекв лул фуф фу фух
+        """)
+    private static let chatEnglish = words("""
+        ok lol lmao rofl wtf fuck shit hi hey bye yes no yep nope nah bro dude thx ty pls plz btw idk omg brb gn gm gg np jk rip af rn fr tbh imo tf sus bruh cool nice wow yeah yo yup yikes oops yay aww welp meh ugh huh oof gosh dammit sorry thanks ofc wdym asap fyi ikr nvm dk iirc ttyl lmk smh istg ngl tbf tbh idc idgaf rn bff cya xoxo bc cuz cos sry soz srsly l8r yolo fam lit oki okie hehe haha heh kek noob ggwp ez wp gl hf gg cringe
+        """)
+    // Real abbreviations that are ambiguous regardless of the corpus.
+    private static let additionalShortProtectedRU = words("тз тт пт пп кт тк ак рш жк жкх рф рб рк снг фсб ввс мвд мчс мск спб шт афк вгу")
+    private static let additionalShortProtectedEN = words("jr sr lf yt id pc tv hr uk us eu ai ml pr pm am qa ux ui dc ac wc ult dj")
+    private static func chatWords(for language: LayoutLanguage) -> Set<String> {
+        language == .russian ? chatRussian : chatEnglish
+    }
+    private static func extraShortProtected(for language: LayoutLanguage) -> Set<String> {
+        language == .russian ? additionalShortProtectedRU : additionalShortProtectedEN
+    }
+
+    /// A few explicit, case-sensitive chat-only collisions. Uppercase/title
+    /// abbreviations remain intact; regular input/search/address fields keep
+    /// even the lowercase abbreviation. No generic override for real words.
+    private func chatCollision(_ original: String, target: String, from: LayoutLanguage) -> Bool {
+        guard original == original.lowercased() else { return false }
+        if from == .english {
+            return ["jr":"ок", "lf":"да", "yt":"не"][original] == target
+        }
+        return original == "рш" && target == "hi"
+    }
+
+    private func shortConversationEvidence(source: String, target: String, from: LayoutLanguage) -> Bool {
+        let length = source.count
+        guard (2...5).contains(length),
+              !Self.extraShortProtected(for: from).contains(source),
+              shortScore(source, language: from) == 0 else { return false }
+        let curated = Self.chatWords(for: from.other).contains(target)
+        let functions = from.other == .russian ? Self.shortRussianWords : Self.shortEnglishWords
+        // The curated chat lexicon deliberately includes absent slang. Only
+        // use it when neither corpus nor known-word protection knows the source.
+        if curated || (length == 2 && functions.contains(target)) { return true }
+        // For other short words, require independent frequency evidence.
+        // Avoid treating every possible two-letter code as natural language.
+        if length <= 3, shortScore(target, language: from.other) >= (length == 2 ? 495 : 435),
+           let src = model(for: from), let dst = model(for: from.other) {
+            let sourceLoss = src.loss(source, boundary: true)
+            let targetLoss = dst.loss(target, boundary: true)
+            return shortScore(target, language: from.other) >= 575 ||
+                    stronglyUnnatural(source, language: from) ||
+                    (sourceLoss >= 4.25 && sourceLoss - targetLoss >= 0.7)
+        }
+        return false
+    }
 
     private func shouldConvertShort(source: String, target: String, from: LayoutLanguage) -> Bool {
         let allowed = from.other == .russian ? Self.shortRussianWords : Self.shortEnglishWords
@@ -252,14 +326,19 @@ struct LayoutDetector {
 
     /// More evidence is available at the word boundary. If statistical
     /// resources are missing, fall back to the original exact-word rule.
-    func shouldConvert(original: String, converted: String, from: LayoutLanguage) -> Bool {
+    func shouldConvert(original: String, converted: String, from: LayoutLanguage, conversational: Bool = false) -> Bool {
         guard let (source, target) = candidates(original: original, converted: converted, from: from, minimum: 2) else { return false }
-        if protected(source, language: from) || knownWord?(source, from) == true { return false }
         if Self.structuredTargets.contains(target) { return false }
+        if conversational, hasStatisticalModel, chatCollision(original, target: target, from: from) { return true }
+        if protected(source, language: from) || knownWord?(source, from) == true { return false }
+        if source.count <= 3, Self.extraShortProtected(for: from).contains(source) { return false }
 
+        // Do not broaden short-token switching inside address/search-like
+        // fields using ambiguous chatter. The ordinary algorithm remains.
+        if conversational, hasStatisticalModel, shortConversationEvidence(source: source, target: target, from: from) { return true }
         if source.count == 2 { return shouldConvertShort(source: source, target: target, from: from) }
 
-        let targetKnown = Self.vocabulary(for: from.other).contains(target) ||
+        let targetKnown = Self.chatWords(for: from.other).contains(target) || Self.vocabulary(for: from.other).contains(target) ||
             model(for: from.other)?.words.contains(target) == true ||
             knownWord?(target, from.other) == true
 
